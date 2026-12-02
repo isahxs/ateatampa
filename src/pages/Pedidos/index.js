@@ -9,6 +9,45 @@ import { auth, db } from '../../services/firebase';
 import { theme } from '../../theme';
 import Page from '../../components/Page';
 
+const STATUS = ['Aguardando pagamento', 'Em preparo', 'Entregue', 'Cancelado'];
+
+function normalizarStatus(status) {
+  if (typeof status === 'boolean') return status ? 'Entregue' : 'Em preparo';
+
+  const texto = String(status || '').toLowerCase().trim();
+  if (!texto) return 'Aguardando pagamento';
+
+  const igual = STATUS.find((s) => s.toLowerCase() === texto);
+  if (igual) return igual;
+
+  if (texto.includes('aguard')) return 'Aguardando pagamento';
+  return String(status);
+}
+
+function lerItens(pedido) {
+  const lista = Array.isArray(pedido.itens)
+    ? pedido.itens
+    : pedido.itens
+      ? [pedido.itens]
+      : [pedido];
+  
+  return lista.map((i) => {
+    const quantidade = Number(i.quantidade || 1);
+    const precoUnitario = Number(i.precoUnitario ?? i.price ?? 0);
+    const subtotal = Number(i.subtotal ?? precoUnitario * quantidade);
+
+    return { nome: i.nome || 'Sem produto', quantidade, precoUnitario, subtotal };
+  });
+}
+
+const getInfoStatus = (status) => {
+  const s = normalizarStatus(status);
+  if (s === 'Entregue') return { cor: '#2E7D32', piscar: false };
+  if (s === 'Cancelado') return { cor: '#C62828', piscar: false };
+  if (s === 'Aguardando pagamento') return { cor: '#EF6C00', piscar: true };
+  return { cor: '#EAD008', piscar: true }; // Em preparo
+};
+
 function StatusDot({ cor, piscar }) {
   const opacidade = useRef(new Animated.Value(1)).current;
 
@@ -37,12 +76,7 @@ function StatusDot({ cor, piscar }) {
   }, [piscar, opacidade]);
 
   return (
-    <Animated.View 
-      style={[
-        styles.dot, 
-        { backgroundColor: cor, opacity: opacidade }
-      ]} 
-    />
+    <Animated.View style={[styles.dot, { backgroundColor: cor, opacity: opacidade }]} />
   );
 }
 
@@ -87,29 +121,16 @@ export default function Pedidos() {
           }
         }
 
-        const pedidosRef = collection(db, "pedidos");
-        unsubscribePedidos = onSnapshot(pedidosRef, (snapshot) => {
-          const listaTemporaria = [];
+        const ids = [...new Set([usuarioLogado.uid, idClienteNoBanco])];
+        const q = query(collection(db, "pedidos"), where("usuarioId", "in", ids));
 
-          snapshot.forEach((docItem) => {
-            const data = docItem.data();
-
-            const pertenceAoCliente =
-              data.clienteID === usuarioLogado.uid ||
-              data.clienteID === idClienteNoBanco ||
-              (typeof data.clienteID === 'string' &&
-                (data.clienteID.includes(usuarioLogado.uid) || data.clienteID.includes(idClienteNoBanco)));
-
-            if (pertenceAoCliente) {
-              listaTemporaria.push({
-                id: docItem.id,
-                ...data
-              });
-            }
-          });
-
-          setPedidos(listaTemporaria);
-        });
+        unsubscribePedidos = onSnapshot(
+          q,
+          (snapshot) => {
+            setPedidos(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
+          },
+          (error) => console.log("Erro ao ler pedidos:", error)
+        )
       } catch (error) {
         console.log("Erro ao buscar pedidos do cliente:", error);
       }
@@ -124,33 +145,16 @@ export default function Pedidos() {
     };
   }, [usuarioLogado]);
 
-  const getInfoStatus = (status) => {
-    const statusStr = String(status).toLowerCase();
-    if (statusStr.includes('entregue') || statusStr === 'true') {
-      return { cor: '#2E7D32', piscar: false };
-    }
-    if (statusStr.includes('cancelado')) {
-      return { cor: '#C62828', piscar: false };
-    }
-    return { cor: '#EAD008', piscar: true };
-  };
-
-  const formatarTextoStatus = (status) => {
-    if (typeof status === 'boolean') {
-      return status ? 'Entregue' : 'Em processamento';
-    }
-    return status || 'Em processamento';
-  };
-
-  const pedidosFiltrados = pedidos.filter((item, index) => {
-    const codigoFormatado = item.codigo || `00${index + 1}`;
-    const nomeItem = item.itens?.nome || '';
-    const statusTexto = formatarTextoStatus(item.status);
+  const pedidosFiltrados = pedidos.filter((item) => {
+    const termo = pesquisa.toLowerCase();
+    const codigo = (item.codigo || item.id.slice(0, 6).toUpperCase()).toLowerCase();
+    const nome = lerItens(item).map((p) => p.nome).join(' ');
+    const statusTexto = normalizarStatus(item.status);
 
     return (
-      nomeItem.toLowerCase().includes(pesquisa.toLowerCase()) ||
-      codigoFormatado.toLowerCase().includes(pesquisa.toLowerCase()) ||
-      statusTexto.toLowerCase().includes(pesquisa.toLowerCase())
+      nome.toLowerCase().includes(termo) ||
+      codigo.includes(termo) ||
+      statusTexto.toLowerCase().includes(termo)
     );
   });
 
@@ -188,43 +192,49 @@ export default function Pedidos() {
               <View style={styles.table}>
                 <View style={styles.tableHeader}>
                   <Text style={[styles.headerCell, styles.colPedido]}>Pedido</Text>
-                  <Text style={[styles.headerCell, styles.colItens]}>Itens</Text>
+                  <Text style={[styles.headerCell, styles.colItens]}>Produto</Text>
+                  <Text style={[styles.headerCell, styles.colQtd]}>Qtd</Text>
+                  <Text style={[styles.headerCell, styles.colSubtotal]}>Subtotal</Text>
                   <Text style={[styles.headerCell, styles.colTotal]}>Total</Text>
                   <Text style={[styles.headerCell, styles.colStatus]}>Status</Text>
                 </View>
 
                 {pedidosFiltrados.map((item, index) => {
-                  const textoItem = item.itens?.nome
-                    ? `${item.itens.quantidade > 1 ? `${item.itens.quantidade}x ` : ''}${item.itens.nome}`
-                    : 'Sem itens';
+                  const moeda = (v) =>
+                    Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-                  const valorTotalFormatado = Number(item.total || 0).toLocaleString('pt-BR', {
-                    style: 'currency',
-                    currency: 'BRL'
-                  });
+                  const codigo = item.codigo || item.id.slice(0,6).toUpperCase();
 
-                  const statusTexto = formatarTextoStatus(item.status);
+                  const { nome, quantidade, subtotal } = lerItens(item);
+
+                  const produtos = lerItens(item);
+                  
+                  const totalPedido = Number(
+                    item.total ?? produtos.reduce((acc, p) => acc + p.subtotal, 0)
+                  );
+
+                  const statusTexto = normalizarStatus(item.status);
                   const { cor, piscar } = getInfoStatus(item.status);
 
                   return (
-                    <View 
-                      key={item.id}
-                      style={[
-                        styles.tableRow, 
-                        index % 2 === 0 ? styles.rowEven : styles.rowOdd
-                      ]}
-                    >
-                      <Text style={[styles.cell, styles.colPedido]}>
-                        #{item.codigo || `00${index + 1}`}
-                      </Text>
+                    <View key={item.id} style={[styles.tableRow, index % 2 === 0 ? styles.rowOdd : styles.rowEven ]}>
+                      <View style={[styles.cell, styles.colPedido, styles.mesclado]}>
+                        <Text style={styles.cellTexto}>#{codigo}</Text>
+                      </View>
 
-                      <Text style={[styles.cell, styles.colItens]} numberOfLines={1}>
-                        {textoItem}
-                      </Text>
-
-                      <Text style={[styles.cell, styles.colTotal]}>
-                        {valorTotalFormatado}
-                      </Text>
+                      <View>
+                        {produtos.map((p, i) => (
+                          <View key={i} style={[styles.itemLinha, i > 0 && styles.itemLinhaBorda]}>
+                            <Text style={[styles.cell, styles.colItens]} numberOfLines={2}>{p.nome}</Text>
+                            <Text style={[styles.cell, styles.colQtd]}>{p.quantidade}</Text>
+                            <Text style={[styles.cell, styles.colSubtotal]}>{moeda(p.subtotal)}</Text>
+                          </View>
+                        ))}
+                      </View>
+                     
+                     <View style={[styles.cell, styles.colTotal, styles.mesclada]}>
+                        <Text style={[styles.cellTexto]}>{moeda(totalPedido)}</Text>
+                     </View>
 
                       <View style={[styles.cell, styles.colStatus, styles.statusCell]}>
                         <StatusDot cor={cor} piscar={piscar} />
@@ -235,10 +245,17 @@ export default function Pedidos() {
                 })}
 
                 {pedidosFiltrados.length === 0 && (
-                  <Text style={styles.emptySearchText}>Nenhum pedido encontrado para essa busca.</Text>
+                  <Text style={styles.emptySearchText}>Nenhum pedido encontrado para essa busca</Text>
                 )}
               </View>
             </ScrollView>
+
+            <TouchableOpacity
+              style={[styles.button, { alignSelf: 'center' }]}
+              onPress={() => navigation.navigate('Produtos')}
+            >
+              <Text style={styles.buttonText}>Adicionar um novo produto</Text>
+            </TouchableOpacity>
           </View>
         )}
       </View>
@@ -338,7 +355,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     overflow: 'hidden',
     backgroundColor: '#FFFFFF',
-    minWidth: 380,
+    minWidth: 570,
   },
   tableHeader: {
     flexDirection: 'row',
@@ -360,13 +377,30 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     borderBottomWidth: 1,
     borderColor: '#AAAAAA',
-    alignItems: 'center',
+    alignItems: 'stretch'
   },
   rowEven: {
     backgroundColor: '#DCDCDC',
   },
   rowOdd: {
     backgroundColor: '#EAEAEA',
+  },
+  mesclada: {
+    justifyContent: 'center',
+    alignItems: 'center'
+  },
+  cellTexto: {
+    fontFamily: theme.typography.fonts.story,
+    fontSize: 13,
+    color: '#111111',
+    textAlign: 'center'
+  },
+  itemLinha: {
+    flexDirection: 'row'
+  },
+  itemLinhaBorda: {
+    borderTopWidth: 1,
+    borderColor: '#AAAAAA'
   },
   cell: {
     paddingVertical: 10,
@@ -381,8 +415,10 @@ const styles = StyleSheet.create({
   },
   colPedido: { width: 70 },
   colItens: { width: 140 },
-  colTotal: { width: 85 },
-  colStatus: { width: 135, borderRightWidth: 0 },
+  colQtd: { width: 55 },
+  colSubtotal: { width: 90 },
+  colTotal: { width: 90 },
+  colStatus: { width: 170, borderRightWidth: 0 },
   statusCell: {
     flexDirection: 'row',
     alignItems: 'center',

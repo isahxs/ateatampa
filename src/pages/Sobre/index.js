@@ -33,7 +33,7 @@ export default function Sobre() {
 
                     <View style={style.box}>
                         <Text style={style.text}>
-                            Em meio a tantas mudanças e emoções intensas, meu marido e incentivou a encontrar algo que
+                            Em meio a tantas mudanças e emoções intensas, meu marido me incentivou a encontrar algo que
                             me trouxesse leveza, propósito e também ajudasse na renda da nossa família. Foi assim que
                             surgiu a ideia dos bolos de pote. Eu escolhi não transformar nossa história na minha
                             história, e sim na nossa. Porque tudo que construímos até aqui nasce da força da nossa
