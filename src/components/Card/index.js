@@ -10,6 +10,7 @@ export default function Card({
     title,
     price,
     image,
+    label = 'Ver Produto',
     onPress,
     onButtonPress,
     showFooter = false,
@@ -103,7 +104,7 @@ export default function Card({
                         accessibilityRole="button"
                     >
                         <Text style={styles.buttonText}>
-                            Ver Produto
+                            {label}
                         </Text>
                     </Pressable>
                 </View>

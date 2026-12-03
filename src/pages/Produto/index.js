@@ -1,6 +1,13 @@
 import { useState, useEffect } from 'react';
-
-import { StyleSheet, ActivityIndicator, View, ScrollView, Text, Image, TouchableOpacity } from 'react-native';
+import {
+    StyleSheet,
+    View,
+    ScrollView,
+    Text,
+    Image,
+    TouchableOpacity,
+    ActivityIndicator
+} from 'react-native';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,11 +15,10 @@ import { Feather } from '@react-native-vector-icons/feather';
 
 import { useCart } from '../../hooks/useCart';
 import { getProductById } from '../../services/product';
-
 import { formatPrice } from '../../utilities/formatPrice';
 import { theme } from '../../theme';
 
-import ImagePlaceholder from '../../assets/default-image.png';
+import imagePlaceholder from '../../assets/default-image.png';
 
 export default function Produto({ navigation, route }) {
     const insets = useSafeAreaInsets();
@@ -165,7 +171,7 @@ export default function Produto({ navigation, route }) {
         ? {
               uri: product.imageUrl,
           }
-        : ImagePlaceholder;
+        : imagePlaceholder;
 
     return (
         <ScrollView

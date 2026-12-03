@@ -32,6 +32,7 @@ export default function Carousel({ data = [], cardStyle = 'Standard', onCardPres
                     title={item.name}
                     price={item.price}
                     image={item.imageUrl}
+                    label='Ver Produto'
                     onPress={() => onCardPress?.(item.id)}
                 />
             </View>

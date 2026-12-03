@@ -1,21 +1,23 @@
-import React, { useState, useEffect } from 'react';
-import { Alert } from 'react-native';
-import { DrawerContentScrollView, DrawerItem, DrawerItemList } from '@react-navigation/drawer';
-import Feather from '@react-native-vector-icons/feather';
+import {
+    DrawerContentScrollView,
+    DrawerItem,
+    DrawerItemList
+} from '@react-navigation/drawer';
 
-import { signOut, onAuthStateChanged } from 'firebase/auth';
-import { auth } from '../../services/firebase';
+import { Feather } from '@react-native-vector-icons/feather';
+
+import { logoutCliente } from '../../services/authService';
+import { useAuth } from '../../hooks/useAuth';
+
+import {
+    showConfirmation,
+    showError
+} from '../../utilities/alerts';
 
 export default function MainDrawerContent(props) {
     const { navigation } = props;
-    const [usuarioLogado, setUsuarioLogado] = useState(null);
 
-    useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (user) => {
-            setUsuarioLogado(user);
-        });
-        return unsubscribe;
-    }, []);
+    const { user } = useAuth();
 
     const navigateToAuth = (screen) => {
         navigation.closeDrawer();
@@ -26,37 +28,23 @@ export default function MainDrawerContent(props) {
 
     const handleLogout = () => {
         navigation.closeDrawer();
-        
-        Alert.alert(
-            "Atenção",
-            "Tem certeza que deseja sair da sua conta?",
-            [
-                {
-                    text: "Cancelar",
-                    style: "cancel"
-                },
-                {
-                    text: "Sair",
-                    style: "destructive",
-                    onPress: async () => {
-                        try {
-                            await signOut(auth);
-                            navigation.jumpTo('Home');
-                        } catch (error) {
-                            console.log("Erro ao sair:", error);
-                            Alert.alert("Erro", "Não foi possível realizar o logout.");
-                        }
-                    }
-                }
-            ]
-        );
+
+        showConfirmation('Aviso', 'Tem certeza que deseja sair da sua conta?', 'Sair', async () => {
+            try {
+                await logoutCliente();
+            } catch (error) {
+                console.error('Erro ao realizar logout:', error);
+
+                showError('Não foi possível realizar o logout.');
+            }
+        });
     };
 
     return (
         <DrawerContentScrollView {...props}>
             <DrawerItemList {...props} />
 
-            {!usuarioLogado ? (
+            {!user ? (
                 <>
                     <DrawerItem
                         label='Login'

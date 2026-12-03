@@ -6,6 +6,7 @@ import { useNavigation } from '@react-navigation/native';
 import { onAuthStateChanged } from 'firebase/auth';
 import { collection, onSnapshot, query, where, getDocs } from 'firebase/firestore';
 import { auth, db } from '../../services/firebase';
+
 import { theme } from '../../theme';
 import Page from '../../components/Page';
 
@@ -159,7 +160,7 @@ export default function Pedidos() {
   });
 
   return (
-    <Page>
+    <Page footer={false}>
       <View style={styles.boxTitle}>
         <Text style={styles.title}>Meus Pedidos</Text>
       </View>

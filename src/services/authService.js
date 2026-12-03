@@ -5,20 +5,11 @@ import {
     signOut,
 } from 'firebase/auth';
 
-import {
-    doc,
-    serverTimestamp,
-    setDoc,
-} from 'firebase/firestore';
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 
-import {
-    auth,
-    db,
-} from './firebase';
+import { auth, db } from './firebase';
 
-const getRegisterErrorMessage = (
-    errorCode
-) => {
+const getRegisterErrorMessage = (errorCode) => {
     switch (errorCode) {
         case 'auth/email-already-in-use':
             return 'Este e-mail já está cadastrado.';
@@ -37,65 +28,38 @@ const getRegisterErrorMessage = (
     }
 };
 
-export async function cadastrarCliente({
-    nome,
-    email,
-    senha,
-}) {
+export async function cadastrarCliente({ nome, email, senha }) {
     try {
         const nomeLimpo = nome.trim();
-        const emailLimpo = email
-            .trim()
-            .toLowerCase();
+        const emailLimpo = email.trim().toLowerCase();
 
-        const credential =
-            await createUserWithEmailAndPassword(
-                auth,
-                emailLimpo,
-                senha
-            );
+        const credential = await createUserWithEmailAndPassword(auth, emailLimpo, senha);
 
         const user = credential.user;
 
-        await setDoc(
-            doc(db, 'usuarios', user.uid),
-            {
-                nome: nomeLimpo,
-                email: emailLimpo,
-                cargo: 'cliente',
-                endereco: [],
-                criadoEm:
-                    serverTimestamp(),
-                alteradoEm:
-                    serverTimestamp(),
-            }
-        );
+        await setDoc(doc(db, 'usuarios', user.uid), {
+            nome: nomeLimpo,
+            email: emailLimpo,
+            cargo: 'cliente',
+            criadoEm: serverTimestamp(),
+            alteradoEm: serverTimestamp(),
+        });
 
         return {
             success: true,
             user,
         };
     } catch (error) {
-        console.error(
-            'Erro ao cadastrar cliente:',
-            error.code,
-            error.message
-        );
+        console.error('Erro ao cadastrar cliente:', error.code, error.message);
 
         return {
             success: false,
-            error:
-                getRegisterErrorMessage(
-                    error.code
-                ),
+            error: getRegisterErrorMessage(error.code),
         };
     }
 }
 
-export async function loginCliente({
-    email,
-    senha
-}) {
+export async function loginCliente({ email, senha }) {
     try {
         const credential = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), senha);
 
@@ -125,14 +89,9 @@ export async function loginCliente({
     }
 }
 
-export async function recuperarSenha(
-    email
-) {
+export async function recuperarSenha(email) {
     try {
-        await sendPasswordResetEmail(
-            auth,
-            email.trim().toLowerCase()
-        );
+        await sendPasswordResetEmail(auth, email.trim().toLowerCase());
 
         return {
             success: true,
@@ -140,8 +99,7 @@ export async function recuperarSenha(
     } catch {
         return {
             success: false,
-            error:
-                'Não foi possível enviar o e-mail de recuperação.',
+            error: 'Não foi possível enviar o e-mail de recuperação.',
         };
     }
 }

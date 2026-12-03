@@ -1,12 +1,19 @@
-import { StyleSheet, View, ScrollView, Text, Image, ActivityIndicator } from 'react-native';
 import { useEffect, useState } from 'react';
+import {
+    StyleSheet,
+    View,
+    ScrollView,
+    Text,
+    Image,
+    ActivityIndicator
+} from 'react-native';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { theme } from '../../theme';
-
 import { getCategories } from '../../services/category';
 import { getFeaturedProducts } from '../../services/product';
+
+import { theme } from '../../theme';
 
 import Carousel from '../../components/Carousel';
 
@@ -18,7 +25,7 @@ export default function Home({ navigation }) {
     const [categories, setCategories] = useState([]);
     const [featuredProducts, setFeaturedProducts] = useState([]);
 
-    const [isLoading, setIsLoading] = useState(true);
+    const [loading, setLoading] = useState(true);
     const [errorMessage, setErrorMessage] = useState('');
 
     const handleProductCategory = (categoryId) => {
@@ -36,7 +43,7 @@ export default function Home({ navigation }) {
     useEffect(() => {
         const loadHomeData = async () => {
             try {
-                setIsLoading(true);
+                setLoading(true);
                 setErrorMessage('');
 
                 const [categoriesData, productsData] = await Promise.all([getCategories(), getFeaturedProducts()]);
@@ -48,18 +55,18 @@ export default function Home({ navigation }) {
 
                 setErrorMessage('Não foi possível carregar os produtos.');
             } finally {
-                setIsLoading(false);
+                setLoading(false);
             }
         };
         loadHomeData();
     }, []);
 
-    if (isLoading) {
+    if (loading) {
         return (
             <View
                 style={[
                     styles.container,
-                    styles.centered,
+                    theme.utils.flexCenter,
                     {
                         paddingTop: insets.top,
                     },
@@ -75,7 +82,7 @@ export default function Home({ navigation }) {
             <View
                 style={[
                     styles.container,
-                    styles.centered,
+                    theme.utils.flexCenter,
                     {
                         paddingTop: insets.top,
                     },
@@ -101,11 +108,7 @@ export default function Home({ navigation }) {
         >
             <View style={styles.section}>
                 <View style={[theme.utils.flexRow, theme.utils.flexCenter]}>
-                    <Text style={styles.symbol}>—</Text>
-
                     <Text style={styles.title}>Explore Nosso Menu</Text>
-
-                    <Text style={styles.symbol}>—</Text>
                 </View>
 
                 <Text style={styles.subtitle}>E Nossa Variedade de Sabores!</Text>
@@ -145,11 +148,6 @@ const styles = StyleSheet.create({
         paddingHorizontal: theme.spacing[3],
     },
 
-    centered: {
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-
     section: {
         marginVertical: theme.spacing[4],
     },
@@ -161,6 +159,7 @@ const styles = StyleSheet.create({
 
     title: {
         color: theme.colors.title,
+        fontFamily: theme.typography.fonts.story,
         fontSize: theme.typography.sizes.xl,
         fontWeight: theme.typography.weights.medium,
         textAlign: 'center',
@@ -170,16 +169,9 @@ const styles = StyleSheet.create({
 
     subtitle: {
         color: theme.colors.title,
-        fontSize: theme.typography.sizes.base,
+        fontSize: theme.typography.sizes.sm,
         fontWeight: theme.typography.weights.light,
         textAlign: 'center',
-    },
-
-    symbol: {
-        fontSize: theme.typography.sizes.base,
-        fontWeight: theme.typography.weights.light,
-        paddingHorizontal: theme.spacing[2],
-        marginTop: theme.spacing[8],
     },
 
     image: {

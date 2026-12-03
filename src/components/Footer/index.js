@@ -1,83 +1,136 @@
-import { View, Text, StyleSheet, TouchableOpacity, Linking } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { FontAwesome } from '@react-native-vector-icons/fontawesome';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, View, Text, TouchableOpacity, Linking } from 'react-native';
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+
+import { FontAwesome } from '@react-native-vector-icons/fontawesome';
+
+import { showError } from '../../utilities/alerts';
 import { theme } from '../../theme';
+
 import Logo from '../Logo';
+
+const whatsappNumber = process.env.EXPO_PUBLIC_WHATSAPP_NUMBER;
 
 export default function Footer() {
     const navigation = useNavigation();
     const insets = useSafeAreaInsets();
 
+    const normalizedWhatsAppNumber = (whatsappNumber || '').replace(/\D/g, '');
+
+    const formattedWhatsAppNumber = formatWhatsAppNumber(normalizedWhatsAppNumber);
+
+    const handleLogoPress = () => {
+        navigation.navigate('Home');
+    };
+
+    const handleWhatsAppPress = async () => {
+        if (!normalizedWhatsAppNumber) {
+            showError('O número de WhatsApp não está configurado.');
+
+            return;
+        }
+
+        const whatsappUrl = `https://wa.me/${normalizedWhatsAppNumber}`;
+
+        try {
+            await Linking.openURL(whatsappUrl);
+        } catch (error) {
+            console.error('Erro ao abrir WhatsApp:', error);
+
+            showError('Não foi possível abrir o WhatsApp.');
+        }
+    };
+
     return (
-        <View style={[styles.footer, { paddingBottom: 16 + insets.bottom }]}>
-            <View style={styles.content}>
+        <View
+            style={[
+                styles.footer,
+                {
+                    paddingBottom: theme.spacing[4] + insets.bottom,
+                },
+            ]}
+        >
+            <TouchableOpacity
+                onPress={handleLogoPress}
+                accessibilityRole='button'
+                accessibilityLabel='Ir para a lista de produtos'
+            >
+                <Logo width={100} height={100} />
+            </TouchableOpacity>
+
+            <View style={styles.contactBox}>
+                <Text style={styles.contactTitle}>Contato</Text>
+
                 <TouchableOpacity
-                    onPress={() => navigation.navigate('Home')}
-                    activeOpacity={0.8}
-                    style={styles.logoButton}
+                    style={styles.whatsAppButton}
+                    onPress={handleWhatsAppPress}
+                    disabled={!normalizedWhatsAppNumber}
+                    accessibilityRole='link'
+                    accessibilityLabel={
+                        formattedWhatsAppNumber
+                            ? `Abrir conversa no WhatsApp com o número ${formattedWhatsAppNumber}`
+                            : 'WhatsApp não configurado'
+                    }
+                    accessibilityState={{
+                        disabled: !normalizedWhatsAppNumber,
+                    }}
                 >
-                    <Logo width={84} height={84} />
+                    <FontAwesome name='whatsapp' size={26} color={theme.colors.light} />
+
+                    <Text style={styles.contactText}>{formattedWhatsAppNumber || 'Número indisponível'}</Text>
                 </TouchableOpacity>
-
-                <View style={styles.contatoBox}>
-                    <Text style={styles.contact}>Contato</Text>
-
-                    <TouchableOpacity
-                        style={styles.whatsapp}
-                        onPress={() => Linking.openURL('https://wa.me/5511977178338')}
-                        activeOpacity={0.75}
-                    >
-                        <FontAwesome name="whatsapp" brand size={22} color="#FFFFFF" />
-                        <Text style={styles.text}>(11) 97717-8338</Text>
-                    </TouchableOpacity>
-                </View>
             </View>
         </View>
     );
 }
 
+function formatWhatsAppNumber(phoneNumber) {
+    const match = phoneNumber.match(/^55(\d{2})(\d{4,5})(\d{4})$/);
+
+    if (!match) {
+        return phoneNumber;
+    }
+
+    const [, areaCode, firstPart, lastPart] = match;
+
+    return `+55 (${areaCode}) ${firstPart}-${lastPart}`;
+}
+
 const styles = StyleSheet.create({
     footer: {
+        backgroundColor: theme.colors.primary,
+        flexDirection: 'row',
+        justifyContent: 'space-around',
+        alignItems: 'center',
+        gap: theme.spacing[4],
         width: '100%',
-        backgroundColor: '#732257',
-        paddingTop: 16,
-        paddingHorizontal: 16,
+        paddingTop: theme.spacing[4],
+        paddingHorizontal: theme.spacing[4],
     },
-    content: {
+
+    contactBox: {
+        alignItems: 'center',
+        gap: theme.spacing[2],
+    },
+
+    contactTitle: {
+        color: theme.colors.light,
+        fontFamily: theme.typography.fonts.story,
+        fontSize: theme.typography.sizes.xl,
+    },
+
+    whatsAppButton: {
         flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'center',
-        gap: 28,
-        minHeight: 84,
+        gap: theme.spacing[2],
+        minHeight: 44,
+        paddingHorizontal: theme.spacing[2],
     },
-    logoButton: {
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    contatoBox: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 6,
-    },
-    contact: {
+
+    contactText: {
+        color: theme.colors.light,
         fontFamily: theme.typography.fonts.story,
-        fontSize: 24,
-        lineHeight: 28,
-        color: '#FFFFFF',
-        includeFontPadding: false,
-    },
-    whatsapp: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-    },
-    text: {
-        fontFamily: theme.typography.fonts.story,
-        fontSize: 16,
-        lineHeight: 20,
-        color: '#FFFFFF',
-        includeFontPadding: false,
+        fontSize: theme.typography.sizes.sm,
     },
 });

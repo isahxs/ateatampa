@@ -1,15 +1,14 @@
 import { useState } from 'react';
-
 import {
-    ActivityIndicator,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
     StyleSheet,
+    Platform,
+    View,
+    ScrollView,
     Text,
     TextInput,
     TouchableOpacity,
-    View,
+    KeyboardAvoidingView,
+    ActivityIndicator,
 } from 'react-native';
 
 import { useNavigation } from '@react-navigation/native';
@@ -17,54 +16,43 @@ import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@react-native-vector-icons/feather';
 
 import { loginCliente } from '../../services/authService';
-
-import { showAlert, showError } from '../../utilities/alerts';
+import { showAlert, showError, showSuccess } from '../../utilities/alerts';
+import { theme } from '../../theme';
 
 import Logo from '../../components/Logo';
+
+const initialFormData = {
+    nome: '',
+    email: '',
+    senha: '',
+    confirmarSenha: '',
+};
 
 export default function Login() {
     const navigation = useNavigation();
 
-    const [email, setEmail] = useState('');
+    const [formData, setFormData] = useState(initialFormData);
+    const [showPassword, setShowPassword] = useState(false);
+    const [pressingRegisterLink, setPressingRegisterLink] = useState(false);
+    const [pressingForgotLink, setPressingForgotLink] = useState(false);
 
-    const [senha, setSenha] = useState('');
-
-    const [mostrarSenha, setMostrarSenha] = useState(false);
-
-    const [pressionandoCadastro, setPressionandoCadastro] = useState(false);
-
-    const [pressionandoEsqueceuSenha, setPressionandoEsqueceuSenha] = useState(false);
-
-    const [isLoading, setIsLoading] = useState(false);
-
-    const validateForm = () => {
-        const emailLimpo = email.trim();
-
-        if (!emailLimpo || !senha) {
-            showAlert('Campos obrigatórios', 'Preencha o e-mail e a senha.');
-
-            return false;
-        }
-
-        return true;
-    };
+    const [loading, setLoading] = useState(false);
 
     const handleLogin = async () => {
-        if (isLoading || !validateForm()) {
+        if (loading || !validateForm()) {
             return;
         }
 
         try {
-            setIsLoading(true);
+            setLoading(true);
 
             const result = await loginCliente({
-                email,
-                senha,
+                email: formData.email,
+                senha: formData.senha,
             });
 
             if (!result.success) {
                 showError(result.error);
-
                 return;
             }
 
@@ -79,116 +67,153 @@ export default function Login() {
                     },
                 ],
             });
+
+            showSuccess('Login realizado com sucesso!');
         } finally {
-            setIsLoading(false);
+            setLoading(false);
         }
+    };
+
+    const handleChange = (name, value) => {
+        setFormData((currentFormData) => ({
+            ...currentFormData,
+            [name]: value,
+        }));
+    };
+
+    const validateForm = () => {
+        const emailLimpo = formData.email.trim();
+
+        if (!emailLimpo || !formData.senha) {
+            showAlert('Campos Obrigatórios', 'Preencha todos os campos.');
+            return false;
+        }
+
+        return true;
     };
 
     return (
         <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <ScrollView
-                contentContainerStyle={styles.scrollContainer}
+                contentContainerStyle={styles.content}
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps='handled'
             >
                 <Logo width={160} height={160} />
 
-                <Text style={styles.titulo}>Faça seu login</Text>
+                <Text style={styles.title}>Realize Seu Login</Text>
 
                 <View style={styles.form}>
-                    <Text style={styles.label}>E-mail</Text>
+                    <View style={styles.group}>
+                        <Text style={styles.label}>Email</Text>
 
-                    <View style={styles.inputContainer}>
                         <TextInput
-                            style={styles.inputIcon}
-                            placeholder='Insira seu e-mail'
-                            placeholderTextColor='#888888'
+                            style={styles.input}
+                            value={formData.email}
+                            onChangeText={(textInput) => handleChange('email', textInput)}
                             keyboardType='email-address'
                             autoCapitalize='none'
                             autoCorrect={false}
-                            autoComplete='email'
-                            textContentType='emailAddress'
-                            value={email}
-                            onChangeText={setEmail}
-                            editable={!isLoading}
+                            editable={!loading}
                             returnKeyType='next'
+                            placeholder='Insira seu e-mail'
+                            placeholderTextColor={theme.colors.muted}
                         />
                     </View>
 
-                    <Text style={styles.label}>Senha</Text>
+                    <View style={styles.group}>
+                        <Text style={styles.label}>Senha</Text>
 
-                    <View style={styles.inputContainer}>
-                        <TextInput
-                            style={styles.inputIcon}
-                            placeholder='Insira sua senha'
-                            placeholderTextColor='#888888'
-                            secureTextEntry={!mostrarSenha}
-                            autoCapitalize='none'
-                            autoCorrect={false}
-                            autoComplete='password'
-                            textContentType='password'
-                            value={senha}
-                            onChangeText={setSenha}
-                            editable={!isLoading}
-                            returnKeyType='done'
-                            onSubmitEditing={handleLogin}
-                        />
-
-                        <TouchableOpacity
-                            onPress={() => setMostrarSenha((currentValue) => !currentValue)}
-                            disabled={isLoading}
-                            accessibilityRole='button'
-                            accessibilityLabel={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
-                        >
-                            <Feather name={mostrarSenha ? 'eye' : 'eye-off'} size={20} color='#8A436A' />
-                        </TouchableOpacity>
-                    </View>
-
-                    <TouchableOpacity
-                        onPressIn={() => setPressionandoEsqueceuSenha(true)}
-                        onPressOut={() => setPressionandoEsqueceuSenha(false)}
-                        onPress={() => navigation.navigate('Esqueceu Senha')}
-                        disabled={isLoading}
-                        accessibilityRole='link'
-                    >
-                        <Text style={[styles.textoEsqueceuSenha, pressionandoEsqueceuSenha && styles.sublinhadoAtivo]}>
-                            Esqueceu a senha?
-                        </Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        style={[styles.botao, isLoading && styles.botaoDesabilitado]}
-                        onPress={handleLogin}
-                        disabled={isLoading}
-                        accessibilityRole='button'
-                        accessibilityState={{
-                            disabled: isLoading,
-                            busy: isLoading,
-                        }}
-                    >
-                        {isLoading ? (
-                            <ActivityIndicator color='#FFFFFF' />
-                        ) : (
-                            <Text style={styles.textoBotao}>Entrar</Text>
-                        )}
-                    </TouchableOpacity>
-
-                    <View style={styles.linksContainer}>
-                        <View style={styles.linhaLink}>
-                            <Text style={styles.textoComum}>Não possui uma conta? </Text>
+                        <View>
+                            <TextInput
+                                style={[
+                                    styles.input,
+                                    {
+                                        paddingRight: 48,
+                                    },
+                                ]}
+                                value={formData.senha}
+                                onChangeText={(textInput) => handleChange('senha', textInput)}
+                                onSubmitEditing={handleLogin}
+                                secureTextEntry={!showPassword}
+                                textContentType='password'
+                                autoComplete='password'
+                                autoCapitalize='none'
+                                autoCorrect={false}
+                                editable={!loading}
+                                returnKeyType='done'
+                                placeholder='Insira sua senha'
+                                placeholderTextColor={theme.colors.muted}
+                            />
 
                             <TouchableOpacity
-                                onPressIn={() => setPressionandoCadastro(true)}
-                                onPressOut={() => setPressionandoCadastro(false)}
-                                onPress={() => navigation.navigate('Cadastro')}
-                                disabled={isLoading}
+                                style={styles.inputIcon}
+                                onPress={() => setShowPassword((currentValue) => !currentValue)}
+                                disabled={loading}
+                                accessibilityRole='button'
+                            >
+                                <Feather
+                                    name={showPassword ? 'eye' : 'eye-off'}
+                                    size={20}
+                                    color={theme.colors.primary}
+                                />
+                            </TouchableOpacity>
+                        </View>
+
+                        <View style={[theme.utils.alignEnd]}>
+                            <TouchableOpacity
+                                onPressIn={() => setPressingForgotLink(true)}
+                                onPressOut={() => setPressingForgotLink(false)}
+                                onPress={() => navigation.navigate('Esqueceu Senha')}
+                                disabled={loading}
                                 accessibilityRole='link'
                             >
-                                <Text style={[styles.textoDestaque, pressionandoCadastro && styles.sublinhadoAtivo]}>
-                                    Cadastre-se aqui
+                                <Text style={[styles.linkText, pressingForgotLink && theme.utils.textUnderline]}>
+                                    Esqueci a Senha
                                 </Text>
                             </TouchableOpacity>
                         </View>
+                    </View>
+
+                    <View style={styles.group}>
+                        <TouchableOpacity
+                            style={[styles.btnLogin, loading && styles.btnDisabled]}
+                            onPress={handleLogin}
+                            disabled={loading}
+                            accessibilityRole='button'
+                            accessibilityState={{
+                                disabled: loading,
+                                busy: loading,
+                            }}
+                        >
+                            {loading ? (
+                                <ActivityIndicator color={theme.colors.light} />
+                            ) : (
+                                <Text style={styles.btnLoginText}>Entrar</Text>
+                            )}
+                        </TouchableOpacity>
+                    </View>
+
+                    <View style={styles.linkSection}>
+                        <Text style={styles.linkText}>Não possui uma conta? </Text>
+
+                        <TouchableOpacity
+                            onPressIn={() => setPressingRegisterLink(true)}
+                            onPressOut={() => setPressingRegisterLink(false)}
+                            onPress={() => navigation.navigate('Cadastro')}
+                            disabled={loading}
+                            accessibilityRole='link'
+                        >
+                            <Text
+                                style={[
+                                    styles.linkText,
+                                    styles.emphasisText,
+                                    pressingRegisterLink && theme.utils.textUnderline,
+                                ]}
+                            >
+                                Cadastre-se Aqui
+                            </Text>
+                        </TouchableOpacity>
                     </View>
                 </View>
             </ScrollView>
@@ -198,108 +223,98 @@ export default function Login() {
 
 const styles = StyleSheet.create({
     container: {
+        backgroundColor: theme.colors.background,
         flex: 1,
-        backgroundColor: '#F2F0E4',
     },
 
-    scrollContainer: {
-        flexGrow: 1,
-        paddingHorizontal: 30,
-        paddingTop: 60,
-        paddingBottom: 30,
+    content: {
+        justifyContent: 'center',
         alignItems: 'center',
+        paddingHorizontal: theme.spacing[8],
+        paddingBottom: theme.spacing[6],
     },
 
-    titulo: {
-        fontSize: 24,
-        color: '#8B1414',
-        marginBottom: 30,
-        fontFamily: 'StoryScript',
+    title: {
+        color: theme.colors.brand.maroon,
+        fontFamily: theme.typography.fonts.story,
+        fontSize: theme.typography.sizes.xl,
+        marginBottom: theme.spacing[8],
     },
 
     form: {
         width: '100%',
     },
 
-    label: {
-        fontSize: 14,
-        color: '#333333',
-        marginBottom: 5,
-        fontStyle: 'italic',
+    group: {
+        marginBottom: theme.spacing[4],
     },
 
-    inputContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#FFFFFF',
-        height: 45,
-        borderRadius: 5,
-        paddingHorizontal: 15,
-        marginBottom: 15,
+    label: {
+        color: theme.colors.dark,
+        fontSize: theme.typography.sizes.sm,
+        fontStyle: 'italic',
+        marginBottom: theme.spacing[1],
+    },
+
+    input: {
+        backgroundColor: theme.colors.brand.snow,
+        fontStyle: 'italic',
+        width: '100%',
+        height: 48,
+        paddingHorizontal: theme.spacing[4],
         borderWidth: 1,
-        borderColor: '#8A436A',
+        borderColor: theme.colors.primary,
+        borderRadius: theme.borders.radius.sm,
+        marginBottom: theme.spacing[2],
     },
 
     inputIcon: {
-        flex: 1,
-        height: '100%',
-        fontStyle: 'italic',
+        position: 'absolute',
+        top: '50%',
+        right: 16,
+        paddingVertical: theme.spacing[1],
+        transform: [
+            {
+                translateY: -18,
+            },
+        ],
     },
 
-    textoEsqueceuSenha: {
-        alignSelf: 'flex-end',
-        color: '#8B1A1A',
-        fontSize: 14,
-        fontStyle: 'italic',
-        marginBottom: 10,
-    },
-
-    botao: {
-        backgroundColor: '#8A436A',
-        height: 45,
-        borderRadius: 25,
+    btnLogin: {
+        backgroundColor: theme.colors.primary,
         justifyContent: 'center',
         alignItems: 'center',
-        marginTop: 10,
+        height: 48,
+        borderRadius: theme.borders.radius.full,
+        marginTop: theme.spacing[3],
     },
 
-    botaoDesabilitado: {
+    btnLoginText: {
+        color: theme.colors.light,
+        fontSize: theme.typography.sizes.base,
+        fontStyle: 'italic',
+    },
+
+    btnDisabled: {
         opacity: 0.6,
     },
 
-    textoBotao: {
-        color: '#FFFFFF',
-        fontSize: 16,
-        fontStyle: 'italic',
-    },
-
-    linksContainer: {
-        marginTop: 20,
-        alignItems: 'center',
-        gap: 15,
-    },
-
-    linhaLink: {
+    linkSection: {
         flexDirection: 'row',
         justifyContent: 'center',
         alignItems: 'center',
-        flexWrap: 'wrap',
+        marginTop: theme.spacing[4],
     },
 
-    textoComum: {
-        fontSize: 14,
-        color: '#666666',
+    linkText: {
+        color: theme.colors.mutedMedium,
+        fontSize: theme.typography.sizes.sm,
         fontStyle: 'italic',
     },
 
-    textoDestaque: {
-        fontSize: 14,
-        fontWeight: 'bold',
-        color: '#8B1A1A',
+    emphasisText: {
+        color: theme.colors.brand.maroon,
         fontStyle: 'italic',
-    },
-
-    sublinhadoAtivo: {
-        textDecorationLine: 'underline',
+        fontWeight: theme.typography.weights.bold,
     },
 });

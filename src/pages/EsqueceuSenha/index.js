@@ -1,157 +1,226 @@
-import React, { useState } from "react";
-import { StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Text, View, TextInput, TouchableOpacity } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useState } from 'react';
+import {
+    StyleSheet,
+    Platform,
+    View,
+    ScrollView,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    KeyboardAvoidingView,
+    ActivityIndicator,
+} from 'react-native';
+
+import { useNavigation } from '@react-navigation/native';
+
+import { recuperarSenha } from '../../services/authService';
+import { showAlert, showError, showSuccess } from '../../utilities/alerts';
+import { theme } from '../../theme';
 
 import Logo from '../../components/Logo';
 
-import { auth } from "../../services/firebase";
-import { sendPasswordResetEmail } from "firebase/auth";
+const initialFormData = {
+    email: '',
+};
 
-export default function EsqueceuSenhaCliente() {
+export default function EsqueceuSenha() {
+    const navigation = useNavigation();
 
-  const navigation = useNavigation();
+    const [formData, setFormData] = useState(initialFormData);
+    const [pressingLink, setPressingLink] = useState(false);
 
-  const [email, setEmail] = useState('');
-  const [carregando, setCarregando] = useState(false);
+    const [loading, setLoading] = useState(false);
 
-  const handleRecuperar = async () => {
-    const emailLimpo = email.trim().toLowerCase();
+    const handleRecuperarSenha = async () => {
+        if (loading || !validateForm()) {
+            return;
+        }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLimpo)) {
-      alert('Digite um e-mail válido.');
-      return;
-    }
+        try {
+            setLoading(true);
 
-    try {
-      setCarregando(true);
+            const result = await recuperarSenha(formData.email);
 
-      await sendPasswordResetEmail(auth, emailLimpo);
-      alert('Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha.');
-      navigation.navigate('Login');
-    } catch (error) {
-      console.log('Erro ao enviar e-mail:', error.code, error.message);
+            if (!result.success) {
+                showError(result.error);
+                return;
+            }
 
-      if (error.code === 'auth/invalid-email') {
-        alert('O endereço de e-mail é inválido.');
-      } else if (error.code === 'auth/too-many-requests') {
-        alert('Muitas tentativas. Aguarde um pouco e tente novamente.');
-      } else {
-        alert('Não foi possível enviar o e-mail. Verifique sua conexão e tente novamente.');
-      }
-    } finally {
-      setCarregando(false);
-    }
-  };
+            showSuccess('Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha.');
 
-  return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
+            navigation.navigate('Login');
+        } finally {
+            setLoading(false);
+        }
+    };
 
-        <Logo width={160} height={160} />
+    const handleChange = (name, value) => {
+        setFormData((currentFormData) => ({
+            ...currentFormData,
+            [name]: value,
+        }));
+    };
 
-        <Text style={styles.titulo}>Recuperar sua senha</Text>
+    const validateForm = () => {
+        const emailLimpo = formData.email.trim();
 
-        <View style={styles.form}>
-          <Text style={styles.label}>Email</Text>
-          <View style={styles.inputContainer}>
-            <TextInput
-              style={styles.inputIcon}
-              placeholder="Insira seu e-mail"
-              placeholderTextColor="#888888"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              value={email}
-              onChangeText={setEmail}
-            />
-          </View>
+        if (!emailLimpo) {
+            showAlert('Aviso', 'Por favor, informe seu e-mail para recuperação de senha.');
+            return false;
+        }
 
-          <TouchableOpacity
-            style={[styles.botao, carregando && { opacity: 0.6 }]}
-            onPress={handleRecuperar}
-            disabled={carregando}
-          >
-            <Text style={styles.textoBotao}>
-              {carregando ? 'Enviando...' : 'Enviar'}
-            </Text>
-          </TouchableOpacity>
+        return true;
+    };
 
-          <TouchableOpacity
-            style={styles.loginContainerRight}
-            onPress={() => navigation.navigate('LoginCliente')}
-          >
-            <Text style={styles.textoLoginDestaque}>Realizar login</Text>
-          </TouchableOpacity>
+    return (
+        <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <ScrollView
+                contentContainerStyle={styles.content}
+                keyboardShouldPersistTaps='handled'
+                showsVerticalScrollIndicator={false}
+            >
+                <Logo width={160} height={160} />
 
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
-  );
+                <Text style={styles.title}>Recupere Sua Senha</Text>
+
+                <View style={styles.form}>
+                    <View style={styles.group}>
+                        <Text style={styles.label}>Email</Text>
+
+                        <TextInput
+                            style={styles.input}
+                            value={formData.email}
+                            onChangeText={(textInput) => handleChange('email', textInput)}
+                            keyboardType='email-address'
+                            autoCapitalize='none'
+                            autoCorrect={false}
+                            editable={!loading}
+                            returnKeyType='next'
+                            placeholder='Insira seu e-mail'
+                            placeholderTextColor={theme.colors.muted}
+                        />
+
+                        <View style={[theme.utils.alignEnd]}>
+                            <TouchableOpacity
+                                onPressIn={() => setPressingLink(true)}
+                                onPressOut={() => setPressingLink(false)}
+                                onPress={() => navigation.navigate('Login')}
+                                disabled={loading}
+                                accessibilityRole='link'
+                            >
+                                <Text style={[styles.linkText, pressingLink && theme.utils.textUnderline]}>
+                                    Cancelar
+                                </Text>
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+
+                    <View style={styles.group}>
+                        <TouchableOpacity
+                            style={[styles.btnSubmit, loading && styles.btnDisabled]}
+                            onPress={handleRecuperarSenha}
+                            disabled={loading}
+                            accessibilityRole='button'
+                            accessibilityState={{
+                                disabled: loading,
+                                busy: loading,
+                            }}
+                        >
+                            {loading ? (
+                                <ActivityIndicator color={theme.colors.light} />
+                            ) : (
+                                <Text style={styles.btnSubmitText}>Enviar</Text>
+                            )}
+                        </TouchableOpacity>
+                    </View>
+                </View>
+            </ScrollView>
+        </KeyboardAvoidingView>
+    );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F2F0E4',
-  },
-  scrollContainer: {
-    flexGrow: 1,
-    paddingHorizontal: 30,
-    paddingTop: 60,
-    alignItems: 'center',
-  },
-  titulo: {
-    fontSize: 24,
-    color: '#8b1414',
-    marginBottom: 30,
-    fontFamily: 'StoryScript',
-  },
-  form: {
-    width: '100%'
-  },
-  label: {
-    fontSize: 14,
-    color: '#333333',
-    marginBottom: 5,
-    fontStyle: 'italic'
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#ffffff',
-    height: 45,
-    borderRadius: 5,
-    paddingHorizontal: 15,
-    marginBottom: 25,
-    borderWidth: 1,
-    borderColor: '#8A436A'
-  },
-  inputIcon: {
-    flex: 1,
-    height: '100%',
-    fontStyle: 'italic'
-  },
-  botao: {
-    backgroundColor: '#8A436A',
-    height: 45,
-    borderRadius: 25,
-    justifyContent: 'center',
-    alignItems: 'center'
-  },
-  textoBotao: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontStyle: 'italic'
-  },
-  loginContainerRight: {
-    marginTop: 20,
-    alignItems: 'flex-end'
-  },
-  textoLoginDestaque: {
-    fontSize: 14,
-    color: '#000',
-    fontStyle: 'italic',
-  }
+    container: {
+        backgroundColor: theme.colors.background,
+        flex: 1,
+    },
+
+    content: {
+        justifyContent: 'center',
+        alignItems: 'center',
+        paddingHorizontal: theme.spacing[8],
+        paddingBottom: theme.spacing[6],
+    },
+
+    title: {
+        color: theme.colors.brand.maroon,
+        fontFamily: theme.typography.fonts.story,
+        fontSize: theme.typography.sizes.xl,
+        marginBottom: theme.spacing[8],
+    },
+
+    form: {
+        width: '100%',
+    },
+
+    group: {
+        marginBottom: theme.spacing[4],
+    },
+
+    label: {
+        color: theme.colors.dark,
+        fontSize: theme.typography.sizes.sm,
+        fontStyle: 'italic',
+        marginBottom: theme.spacing[1],
+    },
+
+    input: {
+        backgroundColor: theme.colors.brand.snow,
+        fontStyle: 'italic',
+        width: '100%',
+        height: 48,
+        paddingHorizontal: theme.spacing[4],
+        borderWidth: 1,
+        borderColor: theme.colors.primary,
+        borderRadius: theme.borders.radius.sm,
+        marginBottom: theme.spacing[2],
+    },
+
+    btnSubmit: {
+        backgroundColor: theme.colors.primary,
+        justifyContent: 'center',
+        alignItems: 'center',
+        height: 48,
+        borderRadius: theme.borders.radius.full,
+        marginTop: theme.spacing[3],
+    },
+
+    btnSubmitText: {
+        color: theme.colors.light,
+        fontSize: theme.typography.sizes.base,
+        fontStyle: 'italic',
+    },
+
+    btnDisabled: {
+        opacity: 0.6,
+    },
+
+    linkSection: {
+        flexDirection: 'row',
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginTop: theme.spacing[4],
+    },
+
+    linkText: {
+        color: theme.colors.mutedMedium,
+        fontSize: theme.typography.sizes.sm,
+        fontStyle: 'italic',
+    },
+
+    emphasisText: {
+        color: theme.colors.brand.maroon,
+        fontStyle: 'italic',
+        fontWeight: theme.typography.weights.bold,
+    },
 });

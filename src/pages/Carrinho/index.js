@@ -181,25 +181,21 @@ export default function Carrinho() {
     const validateOrder = () => {
         if (cartItems.length === 0) {
             showError('Adicione pelo menos um produto antes de continuar.');
-
             return false;
         }
 
         if (!address.logradouro) {
             showError('Consulte um CEP válido antes de continuar.');
-
             return false;
         }
 
         if (!address.numero.trim()) {
             showError('Informe o número do endereço antes de continuar.');
-
             return false;
         }
 
         if (!user?.uid) {
             showError('Faça login para finalizar o pedido.');
-
             return false;
         }
 

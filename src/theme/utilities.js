@@ -5,6 +5,7 @@ export const utils = StyleSheet.create({
     flexRow: { flexDirection: 'row' },
     flexColumn: { flexDirection: 'column' },
 
+    flex1: { flex: 1 },
     flexGrow1: { flexGrow: 1 },
 
     justifyStart: { justifyContent: 'flex-start' },
@@ -27,6 +28,8 @@ export const utils = StyleSheet.create({
     textMd: { fontSize: typography.sizes.md },
     textLg: { fontSize: typography.sizes.lg },
     textXl: { fontSize: typography.sizes.xl },
+
+    textUnderline: { textDecorationLine: 'underline' },
 
     fontThin: { fontWeight: typography.weights.thin },
     fontLight: { fontWeight: typography.weights.light },

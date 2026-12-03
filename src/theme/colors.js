@@ -7,9 +7,11 @@ const palette = {
     brand: {
         alabaster: '#E6E6E6',
         cream: '#F2F0E4',
+        dustyRose: '#CF7986',
         gold: '#D9BD8B',
         lavender: '#6D76A6',
         maroon: '#800000',
+        mint: '#69B086',
         navy: '#161C5C',
         parchment: '#F3ECE6',
         snow: '#FFF9F8',
@@ -68,9 +70,11 @@ export const colors = {
     brand: {
         alabaster: palette.brand.alabaster,
         cream: palette.brand.cream,
+        dustyRose: palette.brand.dustyRose,
         gold: palette.brand.gold,
         lavender: palette.brand.lavender,
         maroon: palette.brand.maroon,
+        mint: palette.brand.mint,
         navy: palette.brand.navy,
         parchment: palette.brand.parchment,
         snow: palette.brand.snow,
@@ -92,4 +96,7 @@ export const colors = {
     primary: palette.plum[600],
     primaryHover: palette.plum[500],
     primaryActive: palette.plum[400],
+
+    success: palette.brand.mint,
+    danger: palette.brand.dustyRose,
 };

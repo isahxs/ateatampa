@@ -1,4 +1,4 @@
-import { createContext, useEffect, useState } from 'react';
+import { useState, useEffect, createContext } from 'react';
 
 import { onAuthStateChanged } from 'firebase/auth';
 
@@ -9,13 +9,13 @@ export const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(null);
 
-    const [isLoading, setIsLoading] = useState(true);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, (authenticatedUser) => {
             setUser(authenticatedUser);
 
-            setIsLoading(false);
+            setLoading(false);
         });
 
         return unsubscribe;
@@ -25,7 +25,7 @@ export function AuthProvider({ children }) {
         <AuthContext.Provider
             value={{
                 user,
-                isLoading,
+                loading,
             }}
         >
             {children}
